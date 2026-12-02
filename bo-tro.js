@@ -72,3 +72,21 @@
     });
   });
 })();
+
+
+// Năm sổ: từ 01/12 năm trước đã thuộc sổ năm sau (thói quen ngành kiểm sát).
+(function (w) {
+  "use strict";
+  w.__svbNamSo = function (ngay) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ngay || "").trim());
+    if (!m) return null;
+    var y = Number(m[1]), th = Number(m[2]);
+    if (y < 1990 || y > 2100 || th < 1 || th > 12) return null;
+    return th >= 12 ? y + 1 : y;
+  };
+  w.__svbNamSoHienTai = function () {
+    var d = new Date();
+    var p = function (n) { return String(n).padStart(2, "0"); };
+    return w.__svbNamSo(d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())) || d.getFullYear();
+  };
+})(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this);
