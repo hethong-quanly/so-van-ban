@@ -30,6 +30,7 @@
   }
   function chuanTruong(f) {
     if (f && f.donVi) { var d = chuanNoiNhan(f.donVi); if (d !== f.donVi) f = Object.assign({}, f, { donVi: d }); }
+    if (f && f.nguoiNhan) { var p = chuanNoiNhan(f.nguoiNhan); if (p !== f.nguoiNhan) f = Object.assign({}, f, { nguoiNhan: p }); }
     if (f && f.noiGui) { var c = chuanCoQuan(f.noiGui); if (c !== f.noiGui) { f = Object.assign({}, f, { noiGui: c }); } }
     return f;
   }
@@ -62,7 +63,58 @@
     return { rows: rows, merges: merges };
   }
 
-  var api = { CO_QUAN: CO_QUAN, PHONG: PHONG, chuanNoiNhan: chuanNoiNhan, chuanCoQuan: chuanCoQuan, chuanTruong: chuanTruong, soSanhSoDen: soSanhSoDen, nhomNoiNhan: nhomNoiNhan };
+
+  /** Ô A1 -> {r,c} (0-based). */
+  function oA1(ref) {
+    var m = /^([A-Z]+)(\d+)$/.exec(String(ref || "").toUpperCase());
+    if (!m) return null;
+    var c = 0, i, s = m[1];
+    for (i = 0; i < s.length; i++) c = c * 26 + (s.charCodeAt(i) - 64);
+    return { c: c - 1, r: +m[2] - 1 };
+  }
+  /** Đọc danh sách ô gộp từ XML worksheet (<mergeCell ref="H5:H12"/>). */
+  function parseMergeRefs(xml) {
+    var out = [], re = /<mergeCell\b[^>]*\bref="([A-Z]+\d+):([A-Z]+\d+)"[^>]*\/?>/gi, m, a, b;
+    xml = String(xml || "");
+    while ((m = re.exec(xml))) {
+      a = oA1(m[1]); b = oA1(m[2]);
+      if (!a || !b) continue;
+      out.push({ r1: Math.min(a.r, b.r), c1: Math.min(a.c, b.c), r2: Math.max(a.r, b.r), c2: Math.max(a.c, b.c) });
+    }
+    return out;
+  }
+  /** Điền giá trị ô góc trên-trái vào mọi ô trong mỗi vùng gộp (để nhập Excel đúng như sổ đã merge). */
+  function dienOGop(data, merges) {
+    if (!data || !merges || !merges.length) return data;
+    merges.forEach(function (m) {
+      var val = null, r, c, cur;
+      for (r = m.r1; r <= m.r2; r++) {
+        if (!data[r]) continue;
+        for (c = m.c1; c <= m.c2; c++) {
+          cur = data[r][c];
+          if (cur != null && String(cur).trim() !== "") { val = cur; break; }
+        }
+        if (val != null) break;
+      }
+      if (val == null) return;
+      for (r = m.r1; r <= m.r2; r++) {
+        if (!data[r]) continue;
+        while (data[r].length <= m.c2) data[r].push("");
+        for (c = m.c1; c <= m.c2; c++) {
+          cur = data[r][c];
+          if (cur == null || String(cur).trim() === "") data[r][c] = val;
+        }
+      }
+    });
+    return data;
+  }
+
+  var api = { CO_QUAN: CO_QUAN, PHONG: PHONG, chuanNoiNhan: chuanNoiNhan, chuanCoQuan: chuanCoQuan, chuanTruong: chuanTruong, soSanhSoDen: soSanhSoDen, nhomNoiNhan: nhomNoiNhan, parseMergeRefs: parseMergeRefs, dienOGop: dienOGop, oA1: oA1 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  if (g) { g.__svbSapXep = api; g.__svbChuanCoQuan = chuanTruong; }
+  if (g) {
+    g.__svbSapXep = api;
+    g.__svbChuanCoQuan = chuanTruong;
+    // Đặt true khi hệ thống đã chuyển giao ký nhận — sẽ hiện lại cột/trường và cột Excel.
+    if (g.__svbHienKyNhan == null) g.__svbHienKyNhan = false;
+  }
 })(typeof window !== "undefined" ? window : null);

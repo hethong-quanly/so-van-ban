@@ -36,3 +36,30 @@ assert.strictEqual(g3.rows.length, 50);
 assert.deepStrictEqual(new Set(g3.rows), new Set(ngay));
 assert.ok(g3.merges.every(m => m.len > 1 && m.start + m.len <= 50)); assert.deepStrictEqual(g3.rows.map(x=>+x.soDen), Array.from({length:50},(_,i)=>51+i));
 console.log("TEST XUẤT THEO NGÀY ĐẠT");
+
+// 6. Ô gộp khi nhập Excel: điền mọi dòng trong vùng merge, rồi chuẩn hóa P9
+const xml = '<mergeCells count="2"><mergeCell ref="H5:H7"/><mergeCell ref="H9:H10"/></mergeCells>';
+const mg = S.parseMergeRefs(xml);
+assert.deepStrictEqual(mg, [{ r1: 4, c1: 7, r2: 6, c2: 7 }, { r1: 8, c1: 7, r2: 9, c2: 7 }]);
+const bang = [
+  ["h0","","","","","","",""],
+  ["h1","","","","","","",""],
+  ["h2","","","","","","",""],
+  ["h3","","","","","","",""],
+  ["4","","","","","","","Phòng 9"],
+  ["5","","","","","","",""],
+  ["6","","","","","","",null],
+  ["7","","","","","","","P2"],
+  ["8","","","","","","","P11"],
+  ["9","","","","","","",""],
+];
+S.dienOGop(bang, mg);
+assert.strictEqual(bang[4][7], "Phòng 9");
+assert.strictEqual(bang[5][7], "Phòng 9");
+assert.strictEqual(bang[6][7], "Phòng 9");
+assert.strictEqual(bang[7][7], "P2");
+assert.strictEqual(bang[8][7], "P11");
+assert.strictEqual(bang[9][7], "P11");
+assert.strictEqual(S.chuanNoiNhan(bang[5][7]), "P9");
+assert.strictEqual(S.chuanTruong({ nguoiNhan: "Phòng 9" }).nguoiNhan, "P9");
+console.log("TEST Ô GỘP NHẬP EXCEL ĐẠT");
