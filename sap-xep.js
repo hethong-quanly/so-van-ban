@@ -19,6 +19,7 @@
     var m = /(?:KHU ?VUC|\bKV)\s*\.?\s*(\d{1,2})\b/.exec(s);
     if (m) { var n = +m[1]; if (n >= 1 && n <= 14) return "TAND KV" + n; return v; }
     if (/^(TAND|TOA AN NHAN DAN)\s*(TP|THANH PHO)\.?\s*(CT|CAN THO)\b/.test(s) || compact === "TANDTPCT") return CO_QUAN[0];
+    if (/(?:TAND|TOA AN NHAN DAN)/.test(s) && /(?:THANH PHO|\bTP\b)/.test(s) && /CAN THO/.test(s) && !/(?:KHU ?VUC|\bKV\s*\d)/.test(s)) return CO_QUAN[0];
     return v;
   }
   /** "P 9", "p9", "Phòng 9", "P.9" -> "P9". Không nhận ra thì giữ nguyên (đã bỏ khoảng trắng thừa). */

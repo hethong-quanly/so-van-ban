@@ -165,7 +165,7 @@
   window.addEventListener("load", function () { document.body.appendChild(nut); ve(); });
   if (document.body) { document.body.appendChild(nut); ve(); }
 
-  // ---------- OCR: Gemini (qua Supabase) đã tắt khi chuyển sang Firebase; app tự dùng Tesseract ----------
-  window.__svbOcrGemini = function () { return Promise.resolve(null); };
-  window.__svbTruongGemini = function () { return null; };
+  // ---------- OCR: nhận dạng (nhan-dang.js) gắn hook sau file này; không ghi đè nếu đã có. ----------
+  if (typeof window.__svbOcrGemini !== "function") window.__svbOcrGemini = function () { return Promise.resolve(null); };
+  if (typeof window.__svbTruongGemini !== "function") window.__svbTruongGemini = function () { return null; };
 })();
