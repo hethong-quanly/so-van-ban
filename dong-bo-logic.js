@@ -83,7 +83,12 @@
         kq.trung++; return;
       }
       var a = G.khoaChinh(l), b = G.khoaPhu(l);
-      i = a && k1.has(a) ? k1.get(a) : (b && k2.has(b) ? k2.get(b) : undefined);
+      i = a && k1.has(a) ? k1.get(a) : undefined;
+      if (i === undefined && b && k2.has(b)) {
+        var j = k2.get(b), ex = out[j];
+        // khác số đến (cả hai đều có số) = hai dòng riêng của sổ, không gộp
+        if (!a || rong(ex.soDen) || G.normSoDen(ex.soDen) === G.normSoDen(l.soDen)) i = j;
+      }
       if (i === undefined) { out.push(l); idx(l, out.length - 1); day.add(l.id); kq.moi++; return; }
       var r = out[i], sua = null, xd = false;
       DIEN.forEach(function (f) {

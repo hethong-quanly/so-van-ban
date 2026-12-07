@@ -26,7 +26,7 @@
     var out = records.slice(), m1 = new Map(), m2 = new Map();
     function index(r, i) { var a = khoaChinh(r), b = khoaPhu(r); if (a && !m1.has(a)) m1.set(a, i); if (b && !m2.has(b)) m2.set(b, i); }
     out.forEach(index);
-    var kq = { added: 0, duplicates: 0, filled: 0, conflicts: 0, skipped: 0 };
+    var kq = { added: 0, duplicates: 0, filled: 0, conflicts: 0, skipped: 0, overwritten: 0 };
     (rows || []).forEach(function (row) {
       var r = {}; for (var k in row) r[k] = row[k];
       r.soDen = normSoDen(row.soDen) === "" ? "" : str(row.soDen).trim().replace(/\s+/g, "");
@@ -34,20 +34,29 @@
       if (!rong(r.loai)) r.loai = vt(r.loai);
       var a = khoaChinh(r), b = khoaPhu(r);
       if (!a && !b) { kq.skipped++; return; }
-      var idx = a && m1.has(a) ? m1.get(a) : (b && m2.has(b) ? m2.get(b) : undefined);
+      var idx = a && m1.has(a) ? m1.get(a) : undefined;
+      if (idx === undefined && b && m2.has(b)) {
+        var j = m2.get(b), ex = out[j];
+        // Cùng số ký hiệu + ngày + nơi gửi nhưng khác số đến => hai dòng khác nhau trong sổ (vd. thông báo cấp hai lần): không gộp.
+        if (!a || rong(ex.soDen) || normSoDen(ex.soDen) === normSoDen(r.soDen)) idx = j;
+      }
       if (idx === undefined) {
         var moi = {}; for (var k2 in r) moi[k2] = r[k2];
         moi.id = newId(); moi.createdAt = now(); moi.rev = now();
         out.push(moi); index(moi, out.length - 1); kq.added++; return;
       }
-      var cu = out[idx], sua = null, xd = false;
+      var cu = out[idx], sua = null, xd = false, ghi = false;
       FIELDS.concat(rong(cu.soDen) ? ["soDen"] : []).forEach(function (f) {
         if (rong(r[f])) return;
         if (rong(cu[f])) { sua = sua || Object.assign({}, cu); sua[f] = r[f]; }
-        else if (normTxt(cu[f]) !== normTxt(r[f]) && !(f === "soDen" && normSoDen(cu[f]) === normSoDen(r[f]))) xd = true;
+        else if (normTxt(cu[f]) !== normTxt(r[f]) && !(f === "soDen" && normSoDen(cu[f]) === normSoDen(r[f]))) {
+          // Nhập lại từ file sổ của chính người dùng: file thắng ở ô khác giá trị (không bao giờ ghi ô trống đè ô có chữ).
+          if (opt.fileThang && f !== "soDen") { sua = sua || Object.assign({}, cu); sua[f] = r[f]; ghi = true; }
+          else xd = true;
+        }
       });
       if (xd) kq.conflicts++;
-      if (sua) { sua.rev = now(); out[idx] = sua; index(sua, idx); kq.filled++; }
+      if (sua) { sua.rev = now(); out[idx] = sua; index(sua, idx); if (ghi) kq.overwritten++; else kq.filled++; }
       else if (!xd) kq.duplicates++;
     });
     return { records: out, result: kq };

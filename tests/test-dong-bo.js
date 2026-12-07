@@ -30,4 +30,9 @@ assert.equal(L.records.length,3);assert.equal(L.records[0].kyNhan,'Lan');assert.
 assert.equal(L.records[1].trichYeu,'A2');
 assert.deepEqual(L.dongs.map(x=>x.id).sort(),['l4','r1','r2']);
 assert.deepEqual(L.ketQua,{trung:3,boSung:1,moi:1,xungDot:1});
+// cùng số ký hiệu+ngày+nơi gửi nhưng KHÁC số đến => hai dòng riêng (không mất dòng khi đưa lên)
+{ const rm=[{id:'r1',year:2027,soDen:'93',soKyHieu:'64',ngayBanHanh:'2026-11-30',noiGui:'TAND TPCT',rev:'1'}];
+  const lc=[{id:'l1',year:2027,soDen:'93',soKyHieu:'64',ngayBanHanh:'2026-11-30',noiGui:'TAND TPCT',rev:'1'},{id:'l2',year:2027,soDen:'184',soKyHieu:'64',ngayBanHanh:'2026-11-30',noiGui:'TAND TPCT',rev:'1'}];
+  const X=D.gopLanDau(lc,rm,{now:()=>'NOW'});
+  assert.equal(X.records.length,2);assert.deepEqual(X.dongs.map(x=>x.id),['l2']);assert.equal(X.ketQua.moi,1);}
 console.log('TẤT CẢ TEST ĐỒNG BỘ ĐẠT');
